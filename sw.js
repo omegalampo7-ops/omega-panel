@@ -1,4 +1,4 @@
-const CACHE = 'omega-panel-v2';
+const CACHE = 'omega-panel-v3';
 const SHELL = ['./', './index.html', './styles.css', './app.js', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon-180.png'];
 
