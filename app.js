@@ -141,6 +141,9 @@ function complaintCard(complaint) {
   </article>`;
 }
 
+const CUR = { EGP: 'ج.م.' };
+const curLabel = (code) => CUR[code] || code || '';
+
 function dayMonth(iso) {
   return iso
     ? new Date(iso).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' })
@@ -187,13 +190,13 @@ function viewReady() {
 
   const adsRows = (ads.per_app || []).map((row) => `<div class="row">
       <div class="row-main"><div class="row-name">${esc(row.app)}</div></div>
-      <div class="row-value">${num(row.impressions)} ظهور · ${num(row.earnings)} ${esc(ads.currency || '')}</div>
+      <div class="row-value">${num(row.impressions)} ظهور · ${num(row.earnings)} ${esc(curLabel(ads.currency))}</div>
     </div>`).join('');
 
   const adsBody = ads.day
     ? `<div class="stats">
         ${tile(num(ads.impressions), 'مرات الظهور')}
-        ${tile(`${num(ads.earnings)} ${esc(ads.currency || '')}`, 'الأرباح المقدّرة')}
+        ${tile(`${num(ads.earnings)} ${esc(curLabel(ads.currency))}`, 'الأرباح المقدّرة')}
       </div>
       <div class="rows">${adsRows}</div>
       <p class="read">يوم ${day(ads.day)}، واتقرأ ${when(ads.read_at)} من ${esc(ads.source || 'AdMob')}. الفرق بين المجموع والمجموع الفرعي تقريب في المليم.</p>`
