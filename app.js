@@ -42,14 +42,6 @@ const COMPLAINT_STATUS = {
 };
 const COMPLAINT_KIND = { guide: 'شكوى على مرشد', app: 'شكوى على التطبيق', booking: 'شكوى على حجز', other: 'شكوى' };
 
-const OTHER_APPS = [
-  { name: 'مرشد مصر', detail: 'التطبيق المفتوح فوق. نسخة الأندرويد على itch.io، ومراجعة على APKPure من ٣ ديسمبر.', value: 'شغال' },
-  { name: 'الكراسة (Lampo Note)', detail: 'منشورة على itch.io، وباقي المتاجر لسه.', value: 'منشور' },
-  { name: 'المعرب (ARABIFY)', detail: 'نسخة المعاينة الرابعة، لسه مش على متجر.', value: 'قيد الشغل' },
-  { name: 'ميلوديا', detail: 'اتعاد بناؤها من الأول بعد الملاحظات.', value: 'قيد الشغل' },
-  { name: 'مذاكرة (Mozakra)', detail: 'متعمل ومتجرّب على المحاكي، لسه مش على متجر.', value: 'قيد الشغل' },
-];
-
 async function rpc(name, body) {
   let response;
   try {
@@ -149,18 +141,69 @@ function complaintCard(complaint) {
   </article>`;
 }
 
+function dayMonth(iso) {
+  return iso
+    ? new Date(iso).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' })
+    : 'مش متسجل';
+}
+
+function verOf(key) {
+  const list = (state.data.versions || []);
+  return list.find((item) => item.app_key === key) || null;
+}
+
+function versionBlock(key) {
+  const item = verOf(key);
+  if (!item) {
+    return `<p class="line">النسخة المنشورة: <b>لا توجد قراءة بعد</b></p>`;
+  }
+  return `<div class="vrow">
+      <span class="vrow-key">النسخة المنشورة</span>
+      <span class="vrow-val"><b>${esc(item.version)}</b> — ${dayMonth(item.released_at)}</span>
+    </div>
+    <p class="read">اتقرأت ${when(item.read_at)} من ريليز GitHub</p>`;
+}
+
+function tile(value, label, hint) {
+  return `<div class="stat"><b>${value}</b><span>${esc(label)}</span>${hint ? `<i>${esc(hint)}</i>` : ''}</div>`;
+}
+
 function viewReady() {
   const data = state.data;
-  const guides = data.guides || [];
-  const bookings = data.bookings || [];
-  const complaints = data.complaints || [];
-  const waiting = guides.filter((guide) => guide.status === 'pending' || !guide.identity_checked);
-  const open = complaints.filter((item) => !['resolved', 'closed', 'rejected'].includes(item.status));
-  const testRows = [].concat(guides.map((g) => g.name), bookings.map((b) => b.tourist_name), complaints.map((c) => c.from_name || ''))
-    .filter((name) => String(name).indexOf('CITEST') === 0).length;
+  const guide = data.guide || {};
+  const lampo = data.lampo || {};
+  const ads = data.ads || {};
+  const guides = guide.guides_list || [];
+  const bookings = guide.bookings_list || [];
+  const complaints = guide.complaints_list || [];
   const install = state.install
     ? `<div class="install"><p>تقدر تضيفها أيقونة على الشاشة الرئيسية.</p><button class="btn" data-action="install">أضف للتطبيق</button></div>`
     : '';
+  const stamp = (iso) => `اتقرأ ${when(iso)}`;
+
+  const lampoTest = Number(lampo.posts || 0) > 0 && Number(lampo.posts_today || 0) === Number(lampo.posts || 0)
+    ? `<div class="note-box"><b>المنشورات دي تجربة</b>المنشورين اللي فوق كتبهم الوكيل النهاردة وهو بيجرّب تاب المجتمع في التطبيق. مفيش ناس حقيقية كتبت لسه.</div>`
+    : '';
+
+  const adsRows = (ads.per_app || []).map((row) => `<div class="row">
+      <div class="row-main"><div class="row-name">${esc(row.app)}</div></div>
+      <div class="row-value">${num(row.impressions)} ظهور · ${num(row.earnings)} ${esc(ads.currency || '')}</div>
+    </div>`).join('');
+
+  const adsBody = ads.day
+    ? `<div class="stats">
+        ${tile(num(ads.impressions), 'مرات الظهور')}
+        ${tile(`${num(ads.earnings)} ${esc(ads.currency || '')}`, 'الأرباح المقدّرة')}
+      </div>
+      <div class="rows">${adsRows}</div>
+      <p class="read">يوم ${day(ads.day)}، واتقرأ ${when(ads.read_at)} من ${esc(ads.source || 'AdMob')}. الفرق بين المجموع والمجموع الفرعي تقريب في المليم.</p>`
+    : `<p class="line">لا توجد قراءة بعد</p>`;
+
+  const details = `
+    ${guides.length ? `<h2>مرشدين مستنيين</h2><div class="list">${guides.map(guideCard).join('')}</div>` : ''}
+    ${bookings.length ? `<h2>الحجوزات</h2><div class="list">${bookings.map(bookingCard).join('')}</div>` : ''}
+    ${complaints.length ? `<h2>الشكاوي</h2><div class="list">${complaints.map(complaintCard).join('')}</div>` : ''}`;
+
   return `
   <header class="bar">
     <div class="bar-title">لوحة أوميجا</div>
@@ -169,32 +212,53 @@ function viewReady() {
       <button class="btn btn-ghost" data-action="logout">خروج</button>
     </div>
   </header>
-  <p class="stamp">آخر قراءة ${when(data.now)}</p>
   ${state.error ? `<p class="error">${esc(state.error)}</p>` : ''}
   ${install}
-  <section class="stats">
-    <div class="stat"><b>${num(guides.length)}</b><span>مرشدين مسجلين</span></div>
-    <div class="stat"><b>${num(waiting.length)}</b><span>مستنيين مراجعة</span></div>
-    <div class="stat"><b>${num(bookings.length)}</b><span>حجوزات</span></div>
-    <div class="stat"><b>${num(open.length)}</b><span>شكاوي مفتوحة</span></div>
+
+  <section class="panel">
+    <div class="panel-head"><h2>مرشد مصر</h2><span class="panel-stamp">${stamp(data.read_at)}</span></div>
+    <div class="stats">
+      ${tile(num(guide.pending), 'مرشدين مستنيين مراجعة')}
+      ${tile(num(guide.live), 'مرشدين شغالين')}
+      ${tile(num(guide.bookings), 'حجوزات', Number(guide.bookings_pending || 0) ? `${num(guide.bookings_pending)} مستنية رد` : '')}
+      ${tile(num(guide.complaints_open), 'شكاوي مفتوحة')}
+    </div>
+    <dl class="facts">
+      <div class="fact"><dt>أجهزة فتحت التطبيق</dt><dd>${num(guide.installs)}</dd></div>
+      <div class="fact"><dt>منهم في آخر ٧ أيام</dt><dd>${num(guide.installs_7d)}</dd></div>
+    </dl>
+    <p class="read">اتقرأت ${when(data.read_at)} من قاعدة مرشد مصر نفسها.</p>
   </section>
-  ${testRows ? `<div class="note-box"><b>اللي ظاهر دلوقتي بيانات اختبار</b>كل الصفوف اللي تحت جاية من اختبارات التطبيق نفسه (أسماءها بتبدأ بـ CITEST). يعني مفيش مرشد ولا حجز ولا شكوى حقيقية في القاعدة لسه.</div>` : ''}
-  <h2>مرشد مصر</h2>
-  <h3>المرشدين</h3>
-  ${guides.length ? `<div class="list">${guides.map(guideCard).join('')}</div>` : '<p class="muted">مفيش ولا مرشد مسجل في القاعدة.</p>'}
-  <h3>الحجوزات</h3>
-  ${bookings.length ? `<div class="list">${bookings.map(bookingCard).join('')}</div>` : '<p class="muted">مفيش حجوزات لسه.</p>'}
-  <h3>الشكاوي</h3>
-  ${complaints.length ? `<div class="list">${complaints.map(complaintCard).join('')}</div>` : '<p class="muted">مفيش شكاوي. جدول الشكاوي موجود في القاعدة وفاضي.</p>'}
-  <h2>حالة باقي التطبيقات</h2>
-  <div class="rows">${OTHER_APPS.map((item) => `<div class="row"><div class="row-main"><div class="row-name">${esc(item.name)}</div><div class="row-detail">${esc(item.detail)}</div></div><div class="row-value">${esc(item.value)}</div></div>`).join('')}</div>
-  <p class="small">حالة باقي التطبيقات من سجل الشغل، آخر تحديث ٤ ديسمبر ٢٠٢٦. مش بتتحدث لوحدها.</p>
-  <h2>أرقام التطبيق</h2>
-  <dl class="facts">
-    <div class="fact"><dt>أجهزة فتحت التطبيق</dt><dd>${num(data.installs)}</dd></div>
-    <div class="fact"><dt>منهم في آخر ٧ أيام</dt><dd>${num(data.installs_7d)}</dd></div>
-  </dl>
-  <p class="foot">البيانات دي من قاعدة مرشد مصر لحظة ما فتحت التطبيق. مفيش حاجة بتتعدل من هنا: قبول المرشد والرد على الشكاوي لسه مش مفعّلين.</p>`;
+
+  <section class="panel">
+    <div class="panel-head"><h2>الكراسة (Lampo Note)</h2></div>
+    <div class="stats">
+      ${tile(num(lampo.posts), 'منشورات في المجتمع')}
+      ${tile(num(lampo.comments), 'تعليقات')}
+      ${tile(num(lampo.reports_open), 'بلاغات مستنية')}
+    </div>
+    ${versionBlock('lampo-note')}
+    ${lampoTest}
+    <p class="read">الأرقام اتقرأت ${when(data.read_at)} من قاعدة الكراسة.</p>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>قاسم</h2><span class="panel-stamp">تقسيم الفاتورة</span></div>
+    ${versionBlock('qassem')}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>ميلوديا</h2><span class="panel-stamp">اكتشاف الموسيقى</span></div>
+    ${versionBlock('melodia')}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>الإعلانات — أمس</h2></div>
+    ${adsBody}
+  </section>
+
+  ${details}
+  <p class="foot">كل رقم هنا متقرأ من مصدره في الوقت المكتوب جنبه. مفيش حاجة بتتعدل من اللوحة: قبول مرشد أو الرد على شكوى لسه مستني موافقتك.</p>`;
 }
 
 function render() {
@@ -205,7 +269,7 @@ function render() {
 }
 
 async function load(pin) {
-  const data = await rpc('dash_overview', { p_pin: pin });
+  const data = await rpc('dash_board', { p_pin: pin });
   state.data = data;
   state.pin = pin;
   state.phase = 'ready';
@@ -217,7 +281,7 @@ async function boot() {
   state.phase = 'check';
   render();
   try {
-    await rpc('dash_overview', { p_pin: '' });
+    await rpc('dash_board', { p_pin: '' });
     state.phase = 'login';
   } catch (problem) {
     state.phase = problem.message === 'not_configured' ? 'activate' : 'login';

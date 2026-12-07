@@ -147,3 +147,17 @@ h3 { font-size: 15px; margin: 20px 0 8px; font-weight: 600; }
   .stats { grid-template-columns: repeat(4, 1fr); }
   .list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 }
+
+/* board v2 */
+.panel { border: 1px solid var(--hairline); border-radius: var(--radius); padding: 14px; margin-top: 14px; }
+.panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.panel-head h2 { margin: 0; font-size: 17px; }
+.panel-stamp { font-size: 11px; color: var(--ink-3); white-space: nowrap; }
+.panel .stats { margin-top: 12px; }
+.panel .facts { margin-top: 8px; }
+.panel .rows { margin-top: 6px; }
+.read { margin: 10px 0 0; font-size: 11.5px; color: var(--ink-3); line-height: 1.55; }
+.stat i { display: block; font-style: normal; font-size: 11px; color: var(--ochre-ink); margin-top: 2px; }
+.vrow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: 12px; font-size: 14px; }
+.vrow-key { color: var(--ink-2); font-size: 13px; }
+.vrow-val { font-weight: 600; }
