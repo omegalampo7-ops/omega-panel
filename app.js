@@ -199,8 +199,8 @@ function viewReady() {
         ${tile(`${num(ads.earnings)} ${esc(curLabel(ads.currency))}`, 'الأرباح المقدّرة')}
       </div>
       <div class="rows">${adsRows}</div>
-      <p class="read">يوم ${day(ads.day)}، واتقرأ ${when(ads.read_at)} من ${esc(ads.source || 'AdMob')}. الفرق بين المجموع والمجموع الفرعي تقريب في المليم.</p>`
-    : `<p class="line">لا توجد قراءة بعد</p>`;
+      <p class="read">معدل المطابقة ${num(ads.match_rate)}٪. الحساب بيحسب بالجنيه المصري، والفرق بين المجموع والمجموع الفرعي تقريب في المليم.</p>`
+    : `<p class="line">لا توجد قراءة بعد ليوم ${day(ads.want_day)}${ads.last_day ? ` — آخر يوم متسجل ${day(ads.last_day)}` : ''}.</p>`;
 
   const details = `
     ${guides.length ? `<h2>مرشدين مستنيين</h2><div class="list">${guides.map(guideCard).join('')}</div>` : ''}
@@ -256,7 +256,7 @@ function viewReady() {
   </section>
 
   <section class="panel">
-    <div class="panel-head"><h2>الإعلانات — أمس</h2></div>
+    <div class="panel-head"><h2>الإعلانات</h2><span class="panel-stamp">${ads.day ? `يوم ${day(ads.day)}` : `يوم ${day(ads.want_day)} ناقص`}</span></div>
     ${adsBody}
   </section>
 
